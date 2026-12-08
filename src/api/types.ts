@@ -64,6 +64,7 @@ export interface Member {
   name: string;
   email: string;
   role: string;
+  role_label: string;
   joined_at: string;
 }
 

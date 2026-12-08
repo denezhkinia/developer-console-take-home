@@ -20,7 +20,7 @@ const copy = {
   noPurchases: "No purchases yet",
   noAccess: {
     title: "You don't have access to billing",
-    description: "Ask an owner of the organization to open this page.",
+    description: "Your role doesn't include access to billing.",
   },
   columns: { date: "Date", amount: "Amount", status: "Status" },
   status: { succeeded: "Paid", refunded: "Refunded", failed: "Failed" } satisfies Record<Purchase["status"], string>,
@@ -29,9 +29,9 @@ const copy = {
 const STATUS_TONE = { succeeded: "success", refunded: "warning", failed: "danger" } as const;
 
 export function BillingPage() {
-  const session = useSession();
+  const { permissions } = useSession();
 
-  if (session.role !== "owner") {
+  if (!permissions.billing_view) {
     return (
       <>
         <PageHeader title={copy.title} description={copy.description} />
