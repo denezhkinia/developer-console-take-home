@@ -1,8 +1,12 @@
 import { expect, test } from "./support";
 
 const BRANDS = {
-  polarfox: { consoleName: "Polarfox Console", billing: true },
-  brickyard: { consoleName: "Brickyard Developer Hub", billing: false },
+  polarfox: { consoleName: "Polarfox Console", billing: true, roles: ["Owner", "Admin", "Developer", "Viewer"] },
+  brickyard: {
+    consoleName: "Brickyard Developer Hub",
+    billing: false,
+    roles: ["Owner", "Maintainer", "Member", "Auditor"],
+  },
 } as const;
 
 test.describe("navigation", () => {
@@ -32,5 +36,14 @@ test.describe("navigation", () => {
     await page.getByRole("link", { name: "Members" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
     await expect(page.locator("tbody tr")).toHaveCount(4);
+  });
+
+  // Roles are defined by each provider: the console shows role_label from the API.
+  test("shows the provider's role names", async ({ page }, testInfo) => {
+    const brand = BRANDS[testInfo.project.name as keyof typeof BRANDS];
+    await page.goto("/members");
+
+    await expect(page.locator("tbody tr td:nth-child(3)")).toHaveText(brand.roles);
+    await expect(page.getByRole("banner").getByText("Owner", { exact: true })).toBeVisible();
   });
 });
