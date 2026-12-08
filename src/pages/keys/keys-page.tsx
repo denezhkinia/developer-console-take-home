@@ -19,7 +19,7 @@ import { useKeys } from "./use-keys";
 const SEARCH_DELAY_MS = 250;
 
 export function KeysPage() {
-  const session = useSession();
+  const { permissions } = useSession();
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, SEARCH_DELAY_MS);
   const { state, reload, loadMore, replaceKey } = useKeys(debouncedSearch);
@@ -29,8 +29,7 @@ export function KeysPage() {
   const [renaming, setRenaming] = useState<ApiKey | null>(null);
   const [revoking, setRevoking] = useState<ApiKey | null>(null);
 
-  const canCreate = session.role === "owner";
-  const canManage = session.role === "owner" || session.role === "admin";
+  const canCreate = permissions.keys_create;
 
   return (
     <>
@@ -79,7 +78,13 @@ export function KeysPage() {
       {state.status === "ready" && state.items.length > 0 ? (
         <>
           <div aria-busy={listIsStale} className={listIsStale ? "opacity-60 transition-opacity" : undefined}>
-            <KeysTable keys={state.items} canManage={canManage} onRename={setRenaming} onRevoke={setRevoking} />
+            <KeysTable
+              keys={state.items}
+              canRename={permissions.keys_update}
+              canRevoke={permissions.keys_revoke}
+              onRename={setRenaming}
+              onRevoke={setRevoking}
+            />
           </div>
           {state.nextCursor ? (
             <div className="mt-4 flex justify-center">
