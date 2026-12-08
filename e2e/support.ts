@@ -22,6 +22,31 @@ export async function signInAs(page: Page, userId: string): Promise<void> {
   await page.addInitScript((id) => window.localStorage.setItem("demo-user", id), userId);
 }
 
+/** Permission ids from `Permissions` in contract/openapi.yaml. */
+export type Permission = "keys_create" | "keys_update" | "keys_revoke" | "members_invite" | "billing_view";
+
+/**
+ * Opens the console with exactly the given permissions, whatever the role.
+ * Rewrites only the session response, so the backend still checks the real
+ * user's permissions. Call before `page.goto`.
+ */
+export async function withPermissions(page: Page, granted: Permission[]): Promise<void> {
+  const permissions: Record<Permission, boolean> = {
+    keys_create: false,
+    keys_update: false,
+    keys_revoke: false,
+    members_invite: false,
+    billing_view: false,
+  };
+  for (const permission of granted) permissions[permission] = true;
+
+  await page.route("**/api/v1/session", async (route) => {
+    const response = await route.fetch();
+    const session = (await response.json()) as Record<string, unknown>;
+    await route.fulfill({ response, json: { ...session, permissions } });
+  });
+}
+
 /** Rows of the keys table without the header row. */
 export function keyRows(page: Page) {
   return page.locator("tbody tr");
