@@ -6,10 +6,24 @@ export interface UserRef {
   email?: string;
 }
 
+/** What the current member may do. The backend enforces the same rules. */
+export interface Permissions {
+  keys_create: boolean;
+  /** Rename a key and change its spend limit. */
+  keys_update: boolean;
+  keys_revoke: boolean;
+  members_invite: boolean;
+  billing_view: boolean;
+}
+
 export interface Session {
   user: UserRef;
   organization: { id: string; name: string };
+  /** Role id, defined by the provider. Never branch on it: use `permissions`. */
   role: string;
+  /** Human-readable role name, ready to show. */
+  role_label: string;
+  permissions: Permissions;
 }
 
 export interface ApiKey {
