@@ -1,8 +1,16 @@
 import { expect, test } from "./support";
 
 const BRANDS = {
-  polarfox: { consoleName: "Polarfox Console", billing: true },
-  brickyard: { consoleName: "Brickyard Developer Hub", billing: false },
+  polarfox: {
+    consoleName: "Polarfox Console",
+    billing: true,
+    roles: { "Olivia Hart": "Owner", "Adam Reyes": "Admin", "Dana Kim": "Developer", "Victor Mills": "Viewer" },
+  },
+  brickyard: {
+    consoleName: "Brickyard Developer Hub",
+    billing: false,
+    roles: { "Bea Lindqvist": "Owner", "Marco Silva": "Maintainer", "Mina Okafor": "Member", "Arlo Novak": "Auditor" },
+  },
 } as const;
 
 test.describe("navigation", () => {
@@ -32,5 +40,17 @@ test.describe("navigation", () => {
     await page.getByRole("link", { name: "Members" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
     await expect(page.locator("tbody tr")).toHaveCount(4);
+  });
+
+  // Roles are defined by each provider: the console shows role_label from the API.
+  test("shows the provider's role names", async ({ page }, testInfo) => {
+    const brand = BRANDS[testInfo.project.name as keyof typeof BRANDS];
+    await page.goto("/members");
+
+    for (const [name, role] of Object.entries(brand.roles)) {
+      const row = page.getByRole("row").filter({ hasText: name });
+      await expect(row.getByRole("cell", { name: role, exact: true })).toBeVisible();
+    }
+    await expect(page.getByRole("banner").getByText("Owner", { exact: true })).toBeVisible();
   });
 });

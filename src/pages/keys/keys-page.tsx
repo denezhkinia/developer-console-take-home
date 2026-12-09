@@ -19,7 +19,7 @@ import { useKeys } from "./use-keys";
 const SEARCH_DELAY_MS = 250;
 
 export function KeysPage() {
-  const session = useSession();
+  const { permissions } = useSession();
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, SEARCH_DELAY_MS);
   const { state, reload, loadMore, replaceKey } = useKeys(debouncedSearch);
@@ -29,8 +29,7 @@ export function KeysPage() {
   const [renaming, setRenaming] = useState<ApiKey | null>(null);
   const [revoking, setRevoking] = useState<ApiKey | null>(null);
 
-  const canCreate = session.role === "owner";
-  const canManage = session.role === "owner" || session.role === "admin";
+  const canCreate = permissions.keys_create;
 
   return (
     <>
@@ -79,7 +78,13 @@ export function KeysPage() {
       {state.status === "ready" && state.items.length > 0 ? (
         <>
           <div aria-busy={listIsStale} className={listIsStale ? "opacity-60 transition-opacity" : undefined}>
-            <KeysTable keys={state.items} canManage={canManage} onRename={setRenaming} onRevoke={setRevoking} />
+            <KeysTable
+              keys={state.items}
+              canRename={permissions.keys_update}
+              canRevoke={permissions.keys_revoke}
+              onRename={setRenaming}
+              onRevoke={setRevoking}
+            />
           </div>
           {state.nextCursor ? (
             <div className="mt-4 flex justify-center">
@@ -91,11 +96,14 @@ export function KeysPage() {
         </>
       ) : null}
 
-      {creating ? <CreateKeyDialog onClose={() => setCreating(false)} onCreated={reload} /> : null}
-      {renaming ? (
+      {/* Re-checked here too: a dialog must not outlive the permission that opened it. */}
+      {creating && permissions.keys_create ? (
+        <CreateKeyDialog onClose={() => setCreating(false)} onCreated={reload} />
+      ) : null}
+      {renaming && permissions.keys_update ? (
         <RenameKeyDialog key={renaming.id} apiKey={renaming} onClose={() => setRenaming(null)} onSaved={replaceKey} />
       ) : null}
-      {revoking ? (
+      {revoking && permissions.keys_revoke ? (
         <RevokeKeyDialog key={revoking.id} apiKey={revoking} onClose={() => setRevoking(null)} onRevoked={replaceKey} />
       ) : null}
     </>
