@@ -21,7 +21,8 @@ const SEARCH_DELAY_MS = 250;
 export function KeysPage() {
   const session = useSession();
   const [search, setSearch] = useState("");
-  const { state, reload, loadMore, replaceKey } = useKeys(useDebouncedValue(search, SEARCH_DELAY_MS));
+  const debouncedSearch = useDebouncedValue(search, SEARCH_DELAY_MS);
+  const { state, reload, loadMore, replaceKey } = useKeys(debouncedSearch);
   /** The list on screen is for an older search; the one for `search` is on its way. */
   const listIsStale = state.status === "ready" && state.search !== search;
   const [creating, setCreating] = useState(false);
