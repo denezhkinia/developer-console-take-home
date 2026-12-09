@@ -26,6 +26,37 @@ test.describe("API keys", () => {
     await expect(keyRows(page).first()).toContainText("reporting-job");
   });
 
+  // Closed before the answer arrives, the dialog would never show the secret of a key that exists.
+  test("the create dialog can't be closed while the key is being created", async ({ page }) => {
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    await page.route(
+      (url) => url.pathname === "/api/v1/keys",
+      async (route) => {
+        if (route.request().method() === "POST") await released;
+        await route.continue();
+      },
+    );
+    await page.goto("/keys");
+    await page.getByRole("button", { name: "Create key" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name").fill("reporting-job");
+    const post = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/api/v1/keys"));
+    await dialog.getByRole("button", { name: "Create key" }).click();
+    await post;
+
+    await page.keyboard.press("Escape");
+    await page.mouse.click(5, 5);
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeDisabled();
+
+    release();
+    await expect(dialog.getByRole("heading", { name: "Key created" })).toBeVisible();
+    await expect(dialog.locator("code")).toContainText("_live_");
+  });
+
   test("rejects a name that an active key already has", async ({ page }) => {
     await page.goto("/keys");
     await page.getByRole("button", { name: "Create key" }).click();

@@ -108,7 +108,14 @@ export function CreateKeyDialog({ canSetLimit, onClose, onCreated }: CreateKeyDi
   }
 
   return (
-    <Dialog open onOpenChange={onClose} title={copy.title} description={copy.description}>
+    // The key exists as soon as the POST arrives: closing before the answer would lose its secret.
+    <Dialog
+      open
+      onOpenChange={onClose}
+      dismissible={!submitting}
+      title={copy.title}
+      description={copy.description}
+    >
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor={nameId}>{copy.nameLabel}</Label>
@@ -128,7 +135,7 @@ export function CreateKeyDialog({ canSetLimit, onClose, onCreated }: CreateKeyDi
         ) : null}
         <FormError message={formError} />
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={onClose} disabled={submitting}>
             {copy.cancel}
           </Button>
           <Button type="submit" disabled={submitting}>
