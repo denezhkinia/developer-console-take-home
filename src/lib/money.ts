@@ -5,17 +5,20 @@ const NANO_PER_CENT = 10_000_000n;
 
 const groupDigits = new Intl.NumberFormat("en-US");
 
+/** Non-negative nano-USD rounded half up to the cent: 1840255000000n -> [1840n, "26"]. */
+function toDollarsAndCents(nano: bigint): [dollars: bigint, cents: string] {
+  const cents = (nano + NANO_PER_CENT / 2n) / NANO_PER_CENT;
+  return [cents / 100n, (cents % 100n).toString().padStart(2, "0")];
+}
+
 /** "1840250000000" -> "$1,840.25". Rounds half up to the cent. */
 export function formatNanoUsd(nano: string): string {
   const value = BigInt(nano);
   if (value < 0n) return `-${formatNanoUsd((-value).toString())}`;
 
-  const cents = (value + NANO_PER_CENT / 2n) / NANO_PER_CENT;
-  if (cents === 0n && value > 0n) return "<$0.01";
-
-  const dollars = cents / 100n;
-  const rest = (cents % 100n).toString().padStart(2, "0");
-  return `$${groupDigits.format(dollars)}.${rest}`;
+  const [dollars, cents] = toDollarsAndCents(value);
+  if (dollars === 0n && cents === "00" && value > 0n) return "<$0.01";
+  return `$${groupDigits.format(dollars)}.${cents}`;
 }
 
 /** Sum of nano-USD strings, as a nano-USD string. */
@@ -36,6 +39,6 @@ export function parseUsdToNano(input: string): string | null {
 
 /** "500000000000" -> "500.00", for an input. Rounds half up to the cent. */
 export function nanoToUsdInput(nano: string): string {
-  const cents = (BigInt(nano) + NANO_PER_CENT / 2n) / NANO_PER_CENT;
-  return `${cents / 100n}.${(cents % 100n).toString().padStart(2, "0")}`;
+  const [dollars, cents] = toDollarsAndCents(BigInt(nano));
+  return `${dollars}.${cents}`;
 }
