@@ -1,21 +1,24 @@
 import type { ApiKey } from "@/api/types";
+import { brand } from "@/brands";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, Td, Th } from "@/components/ui/table";
 import { formatDate } from "@/lib/dates";
+import { formatNanoUsd } from "@/lib/money";
 import { keysCopy } from "./keys.copy";
+import { isLimitReached } from "./spend-limit";
 
 interface KeysTableProps {
   keys: ApiKey[];
-  canRename: boolean;
+  canEdit: boolean;
   canRevoke: boolean;
-  onRename: (key: ApiKey) => void;
+  onEdit: (key: ApiKey) => void;
   onRevoke: (key: ApiKey) => void;
 }
 
-export function KeysTable({ keys, canRename, canRevoke, onRename, onRevoke }: KeysTableProps) {
+export function KeysTable({ keys, canEdit, canRevoke, onEdit, onRevoke }: KeysTableProps) {
   const { columns } = keysCopy;
-  const hasActions = canRename || canRevoke;
+  const hasActions = canEdit || canRevoke;
 
   return (
     <Table>
@@ -26,6 +29,7 @@ export function KeysTable({ keys, canRename, canRevoke, onRename, onRevoke }: Ke
           <Th>{columns.createdBy}</Th>
           <Th>{columns.created}</Th>
           <Th>{columns.lastUsed}</Th>
+          {brand.features.spendLimits ? <Th>{columns.spent}</Th> : null}
           <Th>{columns.status}</Th>
           {hasActions ? <Th className="text-right">{columns.actions}</Th> : null}
         </tr>
@@ -40,6 +44,7 @@ export function KeysTable({ keys, canRename, canRevoke, onRename, onRevoke }: Ke
             <Td className="whitespace-nowrap">
               {key.last_used_at ? formatDate(key.last_used_at) : keysCopy.neverUsed}
             </Td>
+            {brand.features.spendLimits ? <SpendCell apiKey={key} /> : null}
             <Td>
               <Badge tone={key.status === "active" ? "success" : "neutral"}>{keysCopy.status[key.status]}</Badge>
             </Td>
@@ -47,14 +52,9 @@ export function KeysTable({ keys, canRename, canRevoke, onRename, onRevoke }: Ke
               <Td className="whitespace-nowrap text-right">
                 {key.status === "active" ? (
                   <>
-                    {canRename ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={keysCopy.renameLabel(key.name)}
-                        onClick={() => onRename(key)}
-                      >
-                        {keysCopy.rename}
+                    {canEdit ? (
+                      <Button variant="ghost" size="sm" aria-label={keysCopy.editLabel(key.name)} onClick={() => onEdit(key)}>
+                        {keysCopy.edit}
                       </Button>
                     ) : null}
                     {canRevoke ? (
@@ -76,5 +76,23 @@ export function KeysTable({ keys, canRename, canRevoke, onRename, onRevoke }: Ke
         ))}
       </tbody>
     </Table>
+  );
+}
+
+function SpendCell({ apiKey }: { apiKey: ApiKey }) {
+  const copy = keysCopy.spend;
+  const limit = apiKey.monthly_limit_nano;
+  return (
+    <Td className="whitespace-nowrap">
+      <span className="tabular-nums">{formatNanoUsd(apiKey.spent_this_month_nano)}</span>{" "}
+      <span className="text-muted-foreground tabular-nums">
+        {limit === null ? copy.noLimit : copy.ofLimit(formatNanoUsd(limit))}
+      </span>
+      {isLimitReached(apiKey) ? (
+        <Badge tone="warning" className="ml-2">
+          {copy.limitReached}
+        </Badge>
+      ) : null}
+    </Td>
   );
 }

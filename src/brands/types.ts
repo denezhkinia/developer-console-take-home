@@ -13,5 +13,7 @@ export interface BrandPack {
   /** Parts of the console this provider has switched on. */
   features: {
     billing: boolean;
+    /** Monthly Spend limit per key and Spend column in the keys table. */
+    spendLimits: boolean;
   };
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { request } from "./client";
+import { ApiError, request } from "./client";
 
 /** A 200 response whose body is still streaming: `fetch` has resolved, `json()` has not. */
 function streamingResponse(signal: AbortSignal | null | undefined): Response {
@@ -32,5 +32,31 @@ describe("request", () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("Bad gateway", { status: 502 }))));
 
     await expect(request("/v1/keys")).rejects.toMatchObject({ name: "ApiError", status: 502, code: "unknown" });
+  });
+});
+
+function respondWith(status: number, body: unknown) {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status })));
+}
+
+async function caught(): Promise<ApiError> {
+  const error = await request("/v1/keys").catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(ApiError);
+  return error as ApiError;
+}
+
+describe("request errors", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps the field reasons", async () => {
+    respondWith(400, { error: { code: "validation_failed", message: "", fields: { name: "required" } } });
+    expect((await caught()).fields).toEqual({ name: "required" });
+  });
+
+  it("has no field reasons when the body leaves them out or sends null", async () => {
+    respondWith(403, { error: { code: "forbidden", message: "" } });
+    expect((await caught()).fields).toEqual({});
+    respondWith(400, { error: { code: "validation_failed", message: "", fields: null } });
+    expect((await caught()).fields).toEqual({});
   });
 });

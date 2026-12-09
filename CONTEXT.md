@@ -33,3 +33,13 @@ _Avoid_: right, capability, scope
 **Owner**:
 The Role marking the Member who owns the Organization. Says nothing about Permissions by itself.
 _Avoid_: superuser, admin
+
+## Spend
+
+**Spend**:
+What requests made with an API key have cost, counted from the start of the current calendar month in UTC.
+_Avoid_: usage (that is the per-day, per-model report), cost, consumption
+
+**Spend limit**:
+The most an API key may spend in one calendar month (UTC). Once its Spend reaches the limit, requests made with the key are rejected until the next month begins. A key may have no Spend limit. Only monthly limits exist today.
+_Avoid_: budget, cap, quota, daily limit

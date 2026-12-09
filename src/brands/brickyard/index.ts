@@ -10,5 +10,6 @@ export const brickyard: BrandPack = {
   features: {
     // Brickyard invoices its customers offline.
     billing: false,
+    spendLimits: false,
   },
 };

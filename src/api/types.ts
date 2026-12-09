@@ -1,4 +1,4 @@
-// Hand-written from contract/openapi.yaml (v1.4).
+// Hand-written from contract/openapi.yaml (v1.4; ApiKey and UpdateKeyRequest v1.7).
 
 export interface UserRef {
   id: string;
@@ -34,6 +34,17 @@ export interface ApiKey {
   created_at: string;
   last_used_at: string | null;
   created_by: UserRef;
+  /** Limit for the current calendar month (UTC), nano-USD; null = no limit. */
+  monthly_limit_nano: string | null;
+  /** Spend since the start of the calendar month (UTC), nano-USD. */
+  spent_this_month_nano: string;
+}
+
+/** Send only the fields that change. */
+export interface UpdateKeyRequest {
+  name?: string;
+  /** Nano-USD in whole cents, 1.00–100,000.00 USD; null removes the limit. */
+  monthly_limit_nano?: string | null;
 }
 
 export interface ApiKeyWithSecret extends ApiKey {

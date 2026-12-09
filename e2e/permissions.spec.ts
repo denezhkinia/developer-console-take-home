@@ -1,4 +1,4 @@
-import { expect, keyRows, signInAs, test, withPermissions, type Permission } from "./support";
+import { editKeyButton, expect, keyRows, signInAs, test, withPermissions, type Permission } from "./support";
 
 // The console decides what to show from the session's permissions, never
 // from the role: roles are defined by each provider (see CONTEXT.md).
@@ -6,20 +6,20 @@ import { expect, keyRows, signInAs, test, withPermissions, type Permission } fro
 type KeyPermission = Extract<Permission, `keys_${string}`>;
 
 const KEY_ACTIONS = [
-  ["keys_create", "Create key"],
-  ["keys_update", "Rename ci-runner"],
-  ["keys_revoke", "Revoke ci-runner"],
-] as const satisfies readonly (readonly [KeyPermission, string])[];
+  ["keys_create", "Create key", "Create key"],
+  ["keys_update", "Edit ci-runner", editKeyButton("ci-runner")],
+  ["keys_revoke", "Revoke ci-runner", "Revoke ci-runner"],
+] as const satisfies readonly (readonly [KeyPermission, string, string | RegExp])[];
 
-const KEY_BUTTONS = KEY_ACTIONS.map(([, button]) => button);
+const KEY_BUTTONS = KEY_ACTIONS.map(([, , button]) => button);
 
 const ONLY_POLARFOX = "Only Polarfox has a Billing page";
 
 // UI level: the session response is rewritten, so these tests show which
 // controls each permission unlocks. The backend still sees the real user.
 test.describe("permissions", () => {
-  for (const [granted, button] of KEY_ACTIONS) {
-    test(`${granted} alone shows only "${button}"`, async ({ page }) => {
+  for (const [granted, title, button] of KEY_ACTIONS) {
+    test(`${granted} alone shows only "${title}"`, async ({ page }) => {
       await withPermissions(page, [granted]);
       await page.goto("/keys");
       await expect(keyRows(page)).toHaveCount(10);
@@ -127,7 +127,7 @@ test.describe("key actions by role", () => {
 
       if (can("keys_update")) {
         test("renames a key", async ({ page }) => {
-          await page.getByRole("button", { name: "Rename ci-runner" }).click();
+          await page.getByRole("button", { name: editKeyButton("ci-runner") }).click();
 
           const dialog = page.getByRole("dialog");
           await dialog.getByLabel("Name").fill("ci-runner-linux");
@@ -138,7 +138,7 @@ test.describe("key actions by role", () => {
         });
       } else {
         test("cannot rename a key", async ({ page }) => {
-          await expect(page.getByRole("button", { name: "Rename ci-runner" })).toHaveCount(0);
+          await expect(page.getByRole("button", { name: editKeyButton("ci-runner") })).toHaveCount(0);
         });
       }
 

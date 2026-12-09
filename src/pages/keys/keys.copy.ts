@@ -1,3 +1,8 @@
+import { brand } from "@/brands";
+
+// With spend limits the dialog edits more than the name.
+const editVerb = brand.features.spendLimits ? "Edit" : "Rename";
+
 export const keysCopy = {
   title: "API keys",
   description: "Keys let your services call the API on behalf of this organization.",
@@ -19,6 +24,7 @@ export const keysCopy = {
     createdBy: "Created by",
     created: "Created",
     lastUsed: "Last used",
+    spent: "Spent this month",
     status: "Status",
     actions: "Actions",
   },
@@ -27,15 +33,28 @@ export const keysCopy = {
     revoked: "Revoked",
   },
   neverUsed: "Never",
-  rename: "Rename",
+  spend: {
+    ofLimit: (limit: string) => `of ${limit}`,
+    noLimit: "· No limit",
+    limitReached: "Limit reached",
+  },
+  edit: editVerb,
   revoke: "Revoke",
-  renameLabel: (name: string) => `Rename ${name}`,
+  editLabel: (name: string) => `${editVerb} ${name}`,
   revokeLabel: (name: string) => `Revoke ${name}`,
+  limitField: {
+    label: "Monthly spend limit (USD)",
+    placeholder: "No limit",
+  },
   createDialog: {
     title: "Create API key",
     description: "Give the key a name that tells you where it is used.",
     nameLabel: "Name",
     namePlaceholder: "checkout-service",
+    limitHint: "Optional. The limit resets on the 1st of each month at 00:00 UTC.",
+    limitNotSet: (reason: string) => `The key was created without a spend limit. ${reason} You can set it later with Edit.`,
+    limitUnconfirmed:
+      "The key was created, but its spend limit could not be confirmed. Check it in the keys table and set it with Edit if it's missing.",
     cancel: "Cancel",
     submit: "Create key",
     submitting: "Creating…",
@@ -46,9 +65,12 @@ export const keysCopy = {
     copied: "Copied",
     done: "Done",
   },
-  renameDialog: {
-    title: "Rename key",
+  editDialog: {
+    title: `${editVerb} key`,
     nameLabel: "Name",
+    removeLimit: "Remove limit",
+    limitHint: (spent: string) =>
+      `Spent this month: ${spent}. The limit resets on the 1st of each month at 00:00 UTC.`,
     cancel: "Cancel",
     submit: "Save",
     submitting: "Saving…",
