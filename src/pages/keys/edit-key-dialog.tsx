@@ -94,17 +94,30 @@ export function EditKeyDialog({ apiKey, onClose, onSaved }: EditKeyDialogProps) 
         {withLimit ? (
           <div className="space-y-1.5">
             <Label htmlFor={limitId}>{copy.limitLabel}</Label>
-            <Input
-              ref={limitRef}
-              id={limitId}
-              value={limit}
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder={copy.limitPlaceholder}
-              aria-invalid={limitError ? true : undefined}
-              aria-describedby={limitError ? `${limitErrorId} ${limitHintId}` : limitHintId}
-              onChange={(event) => setLimit(event.target.value)}
-            />
+            <div className="flex gap-2">
+              <Input
+                ref={limitRef}
+                id={limitId}
+                className="min-w-0"
+                value={limit}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder={copy.limitPlaceholder}
+                aria-invalid={limitError ? true : undefined}
+                aria-describedby={limitError ? `${limitErrorId} ${limitHintId}` : limitHintId}
+                onChange={(event) => setLimit(event.target.value)}
+              />
+              <Button
+                variant="outline"
+                disabled={limit.trim() === ""}
+                onClick={() => {
+                  setLimit("");
+                  limitRef.current?.focus();
+                }}
+              >
+                {copy.removeLimit}
+              </Button>
+            </div>
             <FormError id={limitErrorId} message={limitError ?? null} />
             <p id={limitHintId} className="text-xs text-muted-foreground">
               {copy.limitHint(formatNanoUsd(apiKey.spent_this_month_nano))}

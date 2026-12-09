@@ -62,8 +62,9 @@ export const keysCopy = {
     nameLabel: "Name",
     limitLabel: "Monthly spend limit (USD)",
     limitPlaceholder: "No limit",
+    removeLimit: "Remove limit",
     limitHint: (spent: string) =>
-      `Spent this month: ${spent}. The limit resets on the 1st of each month at 00:00 UTC. Leave empty for no limit.`,
+      `Spent this month: ${spent}. The limit resets on the 1st of each month at 00:00 UTC.`,
     cancel: "Cancel",
     submit: "Save",
     submitting: "Saving…",

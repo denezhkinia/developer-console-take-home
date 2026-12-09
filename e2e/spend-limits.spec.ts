@@ -38,12 +38,15 @@ test.describe("spend limits as the Owner", () => {
     await expect(row(page, "ci-runner")).toContainText("$0.84 of $25.00");
   });
 
-  test("the owner removes a limit by leaving the field empty", async ({ page }) => {
+  test("the owner removes a limit", async ({ page }) => {
     await page.getByRole("button", { name: "Edit data-team-notebooks" }).click();
 
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByLabel("Monthly spend limit (USD)")).toHaveValue("500.00");
-    await dialog.getByLabel("Monthly spend limit (USD)").fill("");
+    const field = dialog.getByLabel("Monthly spend limit (USD)");
+    await expect(field).toHaveValue("500.00");
+    await dialog.getByRole("button", { name: "Remove limit" }).click();
+    await expect(field).toHaveValue("");
+    await expect(dialog.getByRole("button", { name: "Remove limit" })).toBeDisabled();
     const patch = keyPatch(page);
     await dialog.getByRole("button", { name: "Save" }).click();
 
