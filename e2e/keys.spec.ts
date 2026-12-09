@@ -83,7 +83,9 @@ test.describe("API keys", () => {
     await expect(keyRows(page)).toHaveCount(10);
 
     const searchbox = page.getByRole("searchbox", { name: "Search keys" });
+    const staleSent = page.waitForRequest((r) => new URL(r.url()).searchParams.get("search") === "ingest-eu-1");
     await searchbox.fill("ingest-eu-1");
+    await staleSent;
     await searchbox.fill("ingest-eu-11");
     await expect(keyRows(page)).toHaveCount(1);
 
