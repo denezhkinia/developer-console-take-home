@@ -96,11 +96,14 @@ export function KeysPage() {
         </>
       ) : null}
 
-      {creating ? <CreateKeyDialog onClose={() => setCreating(false)} onCreated={reload} /> : null}
-      {renaming ? (
+      {/* Re-checked here too: a dialog must not outlive the permission that opened it. */}
+      {creating && permissions.keys_create ? (
+        <CreateKeyDialog onClose={() => setCreating(false)} onCreated={reload} />
+      ) : null}
+      {renaming && permissions.keys_update ? (
         <RenameKeyDialog key={renaming.id} apiKey={renaming} onClose={() => setRenaming(null)} onSaved={replaceKey} />
       ) : null}
-      {revoking ? (
+      {revoking && permissions.keys_revoke ? (
         <RevokeKeyDialog key={revoking.id} apiKey={revoking} onClose={() => setRevoking(null)} onRevoked={replaceKey} />
       ) : null}
     </>
