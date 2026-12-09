@@ -1,0 +1,125 @@
+import { useId, useRef, useState, type FormEvent } from "react";
+import { ApiError } from "@/api/client";
+import { updateKey } from "@/api/keys";
+import type { ApiKey, UpdateKeyRequest } from "@/api/types";
+import { brand } from "@/brands";
+import { FormError } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
+import { Input, Label } from "@/components/ui/input";
+import { errorMessage, fieldMessage } from "@/lib/error-messages";
+import { formatNanoUsd, nanoToUsdInput } from "@/lib/money";
+import { keysCopy } from "./keys.copy";
+import { readLimitInput } from "./spend-limit";
+
+interface EditKeyDialogProps {
+  apiKey: ApiKey;
+  onClose: () => void;
+  onSaved: (key: ApiKey) => void;
+}
+
+export function EditKeyDialog({ apiKey, onClose, onSaved }: EditKeyDialogProps) {
+  const copy = keysCopy.editDialog;
+  const withLimit = brand.features.spendLimits;
+  const nameId = useId();
+  const nameErrorId = useId();
+  const limitId = useId();
+  const limitHintId = useId();
+  const limitErrorId = useId();
+  const limitRef = useRef<HTMLInputElement>(null);
+  const [name, setName] = useState(apiKey.name);
+  const [limit, setLimit] = useState(apiKey.monthly_limit_nano === null ? "" : nanoToUsdInput(apiKey.monthly_limit_nano));
+  const [submitting, setSubmitting] = useState(false);
+  const [nameError, setNameError] = useState<string | undefined>();
+  const [limitError, setLimitError] = useState<string | undefined>();
+  const [formError, setFormError] = useState<string | null>(null);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setNameError(undefined);
+    setLimitError(undefined);
+    setFormError(null);
+
+    // Only changed fields: the backend rejects the limit field for some members, even unchanged.
+    const changes: UpdateKeyRequest = {};
+    if (name.trim() !== apiKey.name) changes.name = name;
+    if (withLimit) {
+      const read = readLimitInput(limit, apiKey);
+      if (read.kind === "invalid") {
+        setLimitError(fieldMessage(read.reason));
+        limitRef.current?.focus();
+        return;
+      }
+      if (read.kind === "changed") changes.monthly_limit_nano = read.nano;
+    }
+    if (Object.keys(changes).length === 0) {
+      onClose();
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      onSaved(await updateKey(apiKey.id, changes));
+      onClose();
+    } catch (error) {
+      const fields = error instanceof ApiError ? error.fields : {};
+      const nameField = fieldMessage(fields.name);
+      const limitField = fieldMessage(fields.monthly_limit_nano);
+      if (nameField || limitField) {
+        setNameError(nameField);
+        setLimitError(limitField);
+      } else {
+        setFormError(errorMessage(error));
+      }
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={onClose} title={withLimit ? copy.editTitle : copy.renameTitle}>
+      <form noValidate onSubmit={(event) => void submit(event)} className="space-y-3">
+        <div className="space-y-1.5">
+          <Label htmlFor={nameId}>{copy.nameLabel}</Label>
+          <Input
+            id={nameId}
+            value={name}
+            autoComplete="off"
+            aria-invalid={nameError ? true : undefined}
+            aria-describedby={nameError ? nameErrorId : undefined}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <FormError id={nameErrorId} message={nameError ?? null} />
+        </div>
+        {withLimit ? (
+          <div className="space-y-1.5">
+            <Label htmlFor={limitId}>{copy.limitLabel}</Label>
+            <Input
+              ref={limitRef}
+              id={limitId}
+              value={limit}
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder={copy.limitPlaceholder}
+              aria-invalid={limitError ? true : undefined}
+              aria-describedby={limitError ? `${limitErrorId} ${limitHintId}` : limitHintId}
+              onChange={(event) => setLimit(event.target.value)}
+            />
+            <FormError id={limitErrorId} message={limitError ?? null} />
+            <p id={limitHintId} className="text-xs text-muted-foreground">
+              {copy.limitHint(formatNanoUsd(apiKey.spent_this_month_nano))}
+            </p>
+          </div>
+        ) : null}
+        <FormError message={formError} />
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            {copy.cancel}
+          </Button>
+          <Button type="submit" disabled={submitting}>
+            {submitting ? copy.submitting : copy.submit}
+          </Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
+  );
+}

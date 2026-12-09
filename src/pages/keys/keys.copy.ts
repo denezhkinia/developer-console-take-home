@@ -34,8 +34,10 @@ export const keysCopy = {
     limitReached: "Limit reached",
   },
   rename: "Rename",
+  edit: "Edit",
   revoke: "Revoke",
   renameLabel: (name: string) => `Rename ${name}`,
+  editLabel: (name: string) => `Edit ${name}`,
   revokeLabel: (name: string) => `Revoke ${name}`,
   createDialog: {
     title: "Create API key",
@@ -52,9 +54,14 @@ export const keysCopy = {
     copied: "Copied",
     done: "Done",
   },
-  renameDialog: {
-    title: "Rename key",
+  editDialog: {
+    renameTitle: "Rename key",
+    editTitle: "Edit key",
     nameLabel: "Name",
+    limitLabel: "Monthly spend limit (USD)",
+    limitPlaceholder: "No limit",
+    limitHint: (spent: string) =>
+      `Spent this month: ${spent}. The limit resets on the 1st of each month at 00:00 UTC. Leave empty for no limit.`,
     cancel: "Cancel",
     submit: "Save",
     submitting: "Saving…",

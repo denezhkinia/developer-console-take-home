@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLimitReached } from "./spend-limit";
+import { isLimitReached, readLimitInput } from "./spend-limit";
 
 const USD = 1_000_000_000n;
 const key = (spent: bigint, limit: bigint | null, status: "active" | "revoked" = "active") => ({
@@ -18,5 +18,38 @@ describe("isLimitReached", () => {
   it("is never reached without a limit or on a revoked key", () => {
     expect(isLimitReached(key(10_000n, null))).toBe(false);
     expect(isLimitReached(key(600n, 500n, "revoked"))).toBe(false);
+  });
+});
+
+describe("readLimitInput", () => {
+  const notebooks = { spent_this_month_nano: (310n * USD).toString(), monthly_limit_nano: (500n * USD).toString() };
+  const unlimited = { spent_this_month_nano: (96n * USD).toString(), monthly_limit_nano: null };
+
+  it("treats the current limit, however it is written, as unchanged", () => {
+    expect(readLimitInput("500.00", notebooks)).toEqual({ kind: "unchanged" });
+    expect(readLimitInput("$500", notebooks)).toEqual({ kind: "unchanged" });
+    expect(readLimitInput("  ", unlimited)).toEqual({ kind: "unchanged" });
+  });
+
+  it("does not re-check an unchanged limit the key has already spent past", () => {
+    const over = { spent_this_month_nano: (520n * USD).toString(), monthly_limit_nano: (500n * USD).toString() };
+    expect(readLimitInput("500.00", over)).toEqual({ kind: "unchanged" });
+  });
+
+  it("sets, changes and removes a limit", () => {
+    expect(readLimitInput("250.50", unlimited)).toEqual({ kind: "changed", nano: "250500000000" });
+    expect(readLimitInput("1,000", notebooks)).toEqual({ kind: "changed", nano: (1000n * USD).toString() });
+    expect(readLimitInput("", notebooks)).toEqual({ kind: "changed", nano: null });
+  });
+
+  it("accepts a limit equal to the spend", () => {
+    expect(readLimitInput("310", notebooks)).toEqual({ kind: "changed", nano: (310n * USD).toString() });
+  });
+
+  it("rejects what the backend would reject", () => {
+    expect(readLimitInput("12.345", unlimited)).toEqual({ kind: "invalid", reason: "invalid_format" });
+    expect(readLimitInput("0.99", unlimited)).toEqual({ kind: "invalid", reason: "too_small" });
+    expect(readLimitInput("100000.01", unlimited)).toEqual({ kind: "invalid", reason: "too_large" });
+    expect(readLimitInput("309.99", notebooks)).toEqual({ kind: "invalid", reason: "below_spend" });
   });
 });

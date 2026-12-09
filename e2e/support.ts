@@ -84,3 +84,8 @@ export async function holdKeysRequest(page: Page, match: (url: URL) => boolean) 
 
   return { release, settled };
 }
+
+/** Edit-dialog button: "Edit" with spend limits, "Rename" without. */
+export function editKeyButton(keyName: string): RegExp {
+  return new RegExp(`^(Edit|Rename) ${keyName}$`);
+}

@@ -1,4 +1,4 @@
-import { expect, holdKeysRequest, keyRows, test } from "./support";
+import { editKeyButton, expect, holdKeysRequest, keyRows, test } from "./support";
 
 test.describe("API keys", () => {
   test("shows the first page and loads the rest", async ({ page }) => {
@@ -39,7 +39,7 @@ test.describe("API keys", () => {
 
   test("renames a key", async ({ page }) => {
     await page.goto("/keys");
-    await page.getByRole("button", { name: "Rename ci-runner" }).click();
+    await page.getByRole("button", { name: editKeyButton("ci-runner") }).click();
 
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Name").fill("ci-runner-linux");

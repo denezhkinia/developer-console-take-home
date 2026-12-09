@@ -10,15 +10,19 @@ import { isLimitReached } from "./spend-limit";
 
 interface KeysTableProps {
   keys: ApiKey[];
-  canRename: boolean;
+  canEdit: boolean;
   canRevoke: boolean;
-  onRename: (key: ApiKey) => void;
+  onEdit: (key: ApiKey) => void;
   onRevoke: (key: ApiKey) => void;
 }
 
-export function KeysTable({ keys, canRename, canRevoke, onRename, onRevoke }: KeysTableProps) {
+export function KeysTable({ keys, canEdit, canRevoke, onEdit, onRevoke }: KeysTableProps) {
   const { columns } = keysCopy;
-  const hasActions = canRename || canRevoke;
+  const hasActions = canEdit || canRevoke;
+  // The dialog also edits the limit, so "Rename" would undersell it.
+  const [edit, editLabel] = brand.features.spendLimits
+    ? [keysCopy.edit, keysCopy.editLabel]
+    : [keysCopy.rename, keysCopy.renameLabel];
 
   return (
     <Table>
@@ -52,14 +56,9 @@ export function KeysTable({ keys, canRename, canRevoke, onRename, onRevoke }: Ke
               <Td className="whitespace-nowrap text-right">
                 {key.status === "active" ? (
                   <>
-                    {canRename ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={keysCopy.renameLabel(key.name)}
-                        onClick={() => onRename(key)}
-                      >
-                        {keysCopy.rename}
+                    {canEdit ? (
+                      <Button variant="ghost" size="sm" aria-label={editLabel(key.name)} onClick={() => onEdit(key)}>
+                        {edit}
                       </Button>
                     ) : null}
                     {canRevoke ? (
