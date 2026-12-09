@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, keyRows, signInAs, test } from "./support";
+import { expect, keyRows, signInAs, test, withPermissions } from "./support";
 
 // Seed: data-team-notebooks spent $310.00 of $500.00; ci-runner spent $0.84, no limit.
 
@@ -84,6 +84,40 @@ test.describe("spend limits as the Owner", () => {
     await expect(field).toBeFocused();
     expect(patches).toEqual([]);
   });
+  test("the owner creates a key with a limit", async ({ page }) => {
+    await page.getByRole("button", { name: "Create key" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name").fill("billing-worker");
+    await dialog.getByLabel("Monthly spend limit (USD)").fill("25");
+    const post = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/api/v1/keys"));
+    const patch = keyPatch(page);
+    await dialog.getByRole("button", { name: "Create key" }).click();
+
+    expect((await post).postDataJSON()).toEqual({ name: "billing-worker" });
+    expect((await patch).postDataJSON()).toEqual({ monthly_limit_nano: "25000000000" });
+    await expect(dialog.getByRole("heading", { name: "Key created" })).toBeVisible();
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Done" }).click();
+    await expect(row(page, "billing-worker")).toContainText("$0.00 of $25.00");
+  });
+
+  test("an invalid limit for a new key is refused before the key is created", async ({ page }) => {
+    const posts: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST") posts.push(request.url());
+    });
+    await page.getByRole("button", { name: "Create key" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name").fill("billing-worker");
+    const field = dialog.getByLabel("Monthly spend limit (USD)");
+    await field.fill("0.50");
+    await dialog.getByRole("button", { name: "Create key" }).click();
+
+    await expect(dialog.getByRole("alert")).toHaveText("Enter at least $1.00.");
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(field).toBeFocused();
+    expect(posts).toEqual([]);
+  });
 });
 
 test.describe("spend limits as Adam Reyes (Admin)", () => {
@@ -145,9 +179,39 @@ test.describe("spend limits as Adam Reyes (Admin)", () => {
     await expect(dialog).toBeHidden();
     await expect(row(page, "notebooks")).toContainText("$310.00 of $500.00");
   });
+
+  // The key is created, then the backend refuses the limit; the secret must still be shown.
+  test("a new key whose limit is refused is still shown with its secret", async ({ page }) => {
+    await page.getByRole("button", { name: "Create key" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name").fill("billing-worker");
+    await dialog.getByLabel("Monthly spend limit (USD)").fill("25");
+    const refused = page.waitForResponse((r) => r.request().method() === "PATCH");
+    await dialog.getByRole("button", { name: "Create key" }).click();
+    expect((await refused).status()).toBe(403);
+
+    await expect(dialog.getByRole("heading", { name: "Key created" })).toBeVisible();
+    await expect(dialog.getByRole("alert")).toHaveText(
+      "The key was created without a spend limit. You don't have permission to change the spend limit. You can set it later with Edit.",
+    );
+    await expect(dialog.getByRole("button", { name: "Copy" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Done" }).click();
+    await expect(row(page, "billing-worker")).toContainText("$0.00 · No limit");
+  });
 });
 
-test("Brickyard has no spend limits: no column, rename-only dialog", async ({ page }, testInfo) => {
+test("without keys_update the create dialog has no limit field", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "polarfox", ONLY_POLARFOX);
+  await withPermissions(page, ["keys_create"]);
+  await page.goto("/keys");
+  await page.getByRole("button", { name: "Create key" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Create API key" });
+  await expect(dialog.getByLabel("Name")).toBeVisible();
+  await expect(dialog.getByLabel("Monthly spend limit (USD)")).toHaveCount(0);
+});
+
+test("Brickyard has no spend limits: no column, no limit field in either dialog", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "brickyard", "Brickyard has not enabled spend limits");
   await page.goto("/keys");
   await expect(keyRows(page)).toHaveCount(10);
@@ -158,4 +222,10 @@ test("Brickyard has no spend limits: no column, rename-only dialog", async ({ pa
   const dialog = page.getByRole("dialog", { name: "Rename key" });
   await expect(dialog.getByLabel("Name")).toBeVisible();
   await expect(dialog.getByLabel("Monthly spend limit (USD)")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  await page.getByRole("button", { name: "Create key" }).click();
+  const create = page.getByRole("dialog", { name: "Create API key" });
+  await expect(create.getByLabel("Name")).toBeVisible();
+  await expect(create.getByLabel("Monthly spend limit (USD)")).toHaveCount(0);
 });

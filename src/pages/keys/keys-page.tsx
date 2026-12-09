@@ -98,7 +98,11 @@ export function KeysPage() {
 
       {/* Re-checked here too: a dialog must not outlive the permission that opened it. */}
       {creating && permissions.keys_create ? (
-        <CreateKeyDialog onClose={() => setCreating(false)} onCreated={reload} />
+        <CreateKeyDialog
+          canSetLimit={permissions.keys_update}
+          onClose={() => setCreating(false)}
+          onCreated={reload}
+        />
       ) : null}
       {editing && permissions.keys_update ? (
         <EditKeyDialog key={editing.id} apiKey={editing} onClose={() => setEditing(null)} onSaved={replaceKey} />

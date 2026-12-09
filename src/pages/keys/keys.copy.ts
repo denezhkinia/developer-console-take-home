@@ -51,6 +51,8 @@ export const keysCopy = {
     description: "Give the key a name that tells you where it is used.",
     nameLabel: "Name",
     namePlaceholder: "checkout-service",
+    limitHint: "Optional. The limit resets on the 1st of each month at 00:00 UTC.",
+    limitNotSet: (reason: string) => `The key was created without a spend limit. ${reason} You can set it later with Edit.`,
     cancel: "Cancel",
     submit: "Create key",
     submitting: "Creating…",
