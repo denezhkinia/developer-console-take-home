@@ -13,6 +13,8 @@ export class ApiError extends Error {
 
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH";
+  /** Query string parameters. Empty, null and undefined values are left out. */
+  query?: Record<string, string | null | undefined>;
   body?: unknown;
   headers?: Record<string, string>;
   signal?: AbortSignal;
@@ -29,9 +31,15 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   if (demoUser) headers.authorization = `Bearer demo.${demoUser}`;
   if (options.body !== undefined) headers["content-type"] = "application/json";
 
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(options.query ?? {})) {
+    if (value) query.set(name, value);
+  }
+  const url = query.size > 0 ? `/api${path}?${query}` : `/api${path}`;
+
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(url, {
       method: options.method ?? "GET",
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),

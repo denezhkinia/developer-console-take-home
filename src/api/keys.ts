@@ -6,11 +6,10 @@ export function listKeys(params: {
   cursor?: string | null;
   signal?: AbortSignal;
 }): Promise<ApiKeyList> {
-  const query = new URLSearchParams();
-  if (params.search) query.set("search", params.search);
-  if (params.cursor) query.set("cursor", params.cursor);
-  const suffix = query.size > 0 ? `?${query}` : "";
-  return request<ApiKeyList>(`/v1/keys${suffix}`, { signal: params.signal });
+  return request<ApiKeyList>("/v1/keys", {
+    query: { search: params.search, cursor: params.cursor },
+    signal: params.signal,
+  });
 }
 
 /**
