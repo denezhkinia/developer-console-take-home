@@ -53,6 +53,8 @@ export const keysCopy = {
     namePlaceholder: "checkout-service",
     limitHint: "Optional. The limit resets on the 1st of each month at 00:00 UTC.",
     limitNotSet: (reason: string) => `The key was created without a spend limit. ${reason} You can set it later with Edit.`,
+    limitUnconfirmed:
+      "The key was created, but its spend limit could not be confirmed. Check it in the keys table and set it with Edit if it's missing.",
     cancel: "Cancel",
     submit: "Create key",
     submitting: "Creating…",

@@ -36,7 +36,7 @@ export function CreateKeyDialog({ canSetLimit, onClose, onCreated }: CreateKeyDi
   const [limitError, setLimitError] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | null>(null);
   const [created, setCreated] = useState<ApiKeyWithSecret | null>(null);
-  const [limitNotSet, setLimitNotSet] = useState<string | null>(null);
+  const [limitProblem, setLimitProblem] = useState<string | null>(null);
   const attemptKey = useRef(crypto.randomUUID());
 
   async function submit(event: FormEvent) {
@@ -76,8 +76,13 @@ export function CreateKeyDialog({ canSetLimit, onClose, onCreated }: CreateKeyDi
       try {
         await updateKey(key.id, { monthly_limit_nano: limitChange.nano });
       } catch (error) {
-        const reason = fieldMessage("monthly_limit_nano", limitErrorReason(error)) ?? errorMessage(error);
-        setLimitNotSet(copy.limitNotSet(reason));
+        // Without an answer the limit may have been set. The list reloads, so the table shows it.
+        if (error instanceof ApiError && error.code === "network") {
+          setLimitProblem(copy.limitUnconfirmed);
+        } else {
+          const reason = fieldMessage("monthly_limit_nano", limitErrorReason(error)) ?? errorMessage(error);
+          setLimitProblem(copy.limitNotSet(reason));
+        }
       }
     }
     setCreated(key);
@@ -88,9 +93,9 @@ export function CreateKeyDialog({ canSetLimit, onClose, onCreated }: CreateKeyDi
   if (created) {
     return (
       <Dialog open onOpenChange={onClose} title={copy.createdTitle} description={copy.createdDescription}>
-        {limitNotSet ? (
+        {limitProblem ? (
           <div className="mb-3">
-            <FormError message={limitNotSet} />
+            <FormError message={limitProblem} />
           </div>
         ) : null}
         <p className="text-sm font-medium">{copy.secretLabel}</p>

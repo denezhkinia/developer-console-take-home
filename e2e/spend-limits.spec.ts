@@ -101,6 +101,30 @@ test.describe("spend limits as the Owner", () => {
     await expect(row(page, "billing-worker")).toContainText("$0.00 of $25.00");
   });
 
+  // The limit reaches the server but its answer is lost, so the page can't tell whether it was set.
+  test("a new key whose limit request gets no answer says the limit is unconfirmed", async ({ page }) => {
+    await page.route(
+      (url) => url.pathname.startsWith("/api/v1/keys/"),
+      async (route) => {
+        if (route.request().method() !== "PATCH") return route.continue();
+        await route.fetch();
+        await route.abort("failed");
+      },
+    );
+    await page.getByRole("button", { name: "Create key" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name").fill("billing-worker");
+    await dialog.getByLabel("Monthly spend limit (USD)").fill("25");
+    await dialog.getByRole("button", { name: "Create key" }).click();
+
+    await expect(dialog.getByRole("heading", { name: "Key created" })).toBeVisible();
+    await expect(dialog.getByRole("alert")).toHaveText(
+      "The key was created, but its spend limit could not be confirmed. Check it in the keys table and set it with Edit if it's missing.",
+    );
+    await dialog.getByRole("button", { name: "Done" }).click();
+    await expect(row(page, "billing-worker")).toContainText("$0.00 of $25.00");
+  });
+
   test("an invalid limit for a new key is refused before the key is created", async ({ page }) => {
     const posts: string[] = [];
     page.on("request", (request) => {
