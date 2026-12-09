@@ -37,7 +37,11 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     throw new ApiError(0, "network");
   }
 
-  const payload: unknown = await response.json().catch(() => null);
+  const payload: unknown = await response.json().catch((error: unknown) => {
+    // Aborting while the body streams in must not look like an empty answer.
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    return null;
+  });
   if (!response.ok) {
     const error = (payload as { error?: { code?: string; fields?: Record<string, string> } } | null)?.error;
     throw new ApiError(response.status, error?.code ?? "unknown", error?.fields);

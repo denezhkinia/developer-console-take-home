@@ -26,3 +26,35 @@ export async function signInAs(page: Page, userId: string): Promise<void> {
 export function keyRows(page: Page) {
   return page.locator("tbody tr");
 }
+
+/**
+ * Holds back the first `GET /v1/keys` that `match` accepts until `release()`,
+ * so a test can choose the order in which responses reach the page.
+ * `settled` resolves once that request has been answered (or cancelled by the
+ * page) and the page has rendered a frame after it.
+ */
+export async function holdKeysRequest(page: Page, match: (url: URL) => boolean) {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  let settle!: () => void;
+  const settled = new Promise<void>((resolve) => (settle = resolve));
+  let holding = false;
+
+  await page.route(
+    (url) => url.pathname === "/api/v1/keys",
+    async (route) => {
+      const request = route.request();
+      if (holding || request.method() !== "GET" || !match(new URL(request.url()))) return route.continue();
+      holding = true;
+      await released;
+      // The page may have cancelled the request while it was held.
+      await route.continue().catch(() => undefined);
+      const response = await request.response().catch(() => null);
+      await response?.finished();
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve))));
+      settle();
+    },
+  );
+
+  return { release, settled };
+}
