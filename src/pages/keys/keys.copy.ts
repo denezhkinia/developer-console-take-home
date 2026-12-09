@@ -42,6 +42,10 @@ export const keysCopy = {
   revoke: "Revoke",
   editLabel: (name: string) => `${editVerb} ${name}`,
   revokeLabel: (name: string) => `Revoke ${name}`,
+  limitField: {
+    label: "Monthly spend limit (USD)",
+    placeholder: "No limit",
+  },
   createDialog: {
     title: "Create API key",
     description: "Give the key a name that tells you where it is used.",
@@ -60,8 +64,6 @@ export const keysCopy = {
   editDialog: {
     title: `${editVerb} key`,
     nameLabel: "Name",
-    limitLabel: "Monthly spend limit (USD)",
-    limitPlaceholder: "No limit",
     removeLimit: "Remove limit",
     limitHint: (spent: string) =>
       `Spent this month: ${spent}. The limit resets on the 1st of each month at 00:00 UTC.`,
