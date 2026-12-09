@@ -57,7 +57,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   });
   if (!response.ok) {
     const error = (payload as { error?: { code?: string; fields?: Record<string, string> } } | null)?.error;
-    throw new ApiError(response.status, error?.code ?? "unknown", error?.fields);
+    // `?? {}`: a default parameter doesn't replace `"fields": null`.
+    throw new ApiError(response.status, error?.code ?? "unknown", error?.fields ?? {});
   }
   return payload as T;
 }
