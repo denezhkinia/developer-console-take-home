@@ -1,11 +1,15 @@
 import { expect, test } from "./support";
 
 const BRANDS = {
-  polarfox: { consoleName: "Polarfox Console", billing: true, roles: ["Owner", "Admin", "Developer", "Viewer"] },
+  polarfox: {
+    consoleName: "Polarfox Console",
+    billing: true,
+    roles: { "Olivia Hart": "Owner", "Adam Reyes": "Admin", "Dana Kim": "Developer", "Victor Mills": "Viewer" },
+  },
   brickyard: {
     consoleName: "Brickyard Developer Hub",
     billing: false,
-    roles: ["Owner", "Maintainer", "Member", "Auditor"],
+    roles: { "Bea Lindqvist": "Owner", "Marco Silva": "Maintainer", "Mina Okafor": "Member", "Arlo Novak": "Auditor" },
   },
 } as const;
 
@@ -43,7 +47,10 @@ test.describe("navigation", () => {
     const brand = BRANDS[testInfo.project.name as keyof typeof BRANDS];
     await page.goto("/members");
 
-    await expect(page.locator("tbody tr td:nth-child(3)")).toHaveText(brand.roles);
+    for (const [name, role] of Object.entries(brand.roles)) {
+      const row = page.getByRole("row").filter({ hasText: name });
+      await expect(row.getByRole("cell", { name: role, exact: true })).toBeVisible();
+    }
     await expect(page.getByRole("banner").getByText("Owner", { exact: true })).toBeVisible();
   });
 });
