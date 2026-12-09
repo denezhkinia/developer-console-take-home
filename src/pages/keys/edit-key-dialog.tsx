@@ -76,7 +76,7 @@ export function EditKeyDialog({ apiKey, onClose, onSaved }: EditKeyDialogProps) 
   }
 
   return (
-    <Dialog open onOpenChange={onClose} title={withLimit ? copy.editTitle : copy.renameTitle}>
+    <Dialog open onOpenChange={onClose} title={copy.title}>
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor={nameId}>{copy.nameLabel}</Label>

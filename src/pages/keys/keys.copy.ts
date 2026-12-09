@@ -1,3 +1,8 @@
+import { brand } from "@/brands";
+
+// With spend limits the dialog edits more than the name.
+const editVerb = brand.features.spendLimits ? "Edit" : "Rename";
+
 export const keysCopy = {
   title: "API keys",
   description: "Keys let your services call the API on behalf of this organization.",
@@ -33,11 +38,9 @@ export const keysCopy = {
     noLimit: "· No limit",
     limitReached: "Limit reached",
   },
-  rename: "Rename",
-  edit: "Edit",
+  edit: editVerb,
   revoke: "Revoke",
-  renameLabel: (name: string) => `Rename ${name}`,
-  editLabel: (name: string) => `Edit ${name}`,
+  editLabel: (name: string) => `${editVerb} ${name}`,
   revokeLabel: (name: string) => `Revoke ${name}`,
   createDialog: {
     title: "Create API key",
@@ -55,8 +58,7 @@ export const keysCopy = {
     done: "Done",
   },
   editDialog: {
-    renameTitle: "Rename key",
-    editTitle: "Edit key",
+    title: `${editVerb} key`,
     nameLabel: "Name",
     limitLabel: "Monthly spend limit (USD)",
     limitPlaceholder: "No limit",

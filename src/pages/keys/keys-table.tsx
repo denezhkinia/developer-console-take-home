@@ -19,10 +19,6 @@ interface KeysTableProps {
 export function KeysTable({ keys, canEdit, canRevoke, onEdit, onRevoke }: KeysTableProps) {
   const { columns } = keysCopy;
   const hasActions = canEdit || canRevoke;
-  // The dialog also edits the limit, so "Rename" would undersell it.
-  const [edit, editLabel] = brand.features.spendLimits
-    ? [keysCopy.edit, keysCopy.editLabel]
-    : [keysCopy.rename, keysCopy.renameLabel];
 
   return (
     <Table>
@@ -57,8 +53,8 @@ export function KeysTable({ keys, canEdit, canRevoke, onEdit, onRevoke }: KeysTa
                 {key.status === "active" ? (
                   <>
                     {canEdit ? (
-                      <Button variant="ghost" size="sm" aria-label={editLabel(key.name)} onClick={() => onEdit(key)}>
-                        {edit}
+                      <Button variant="ghost" size="sm" aria-label={keysCopy.editLabel(key.name)} onClick={() => onEdit(key)}>
+                        {keysCopy.edit}
                       </Button>
                     ) : null}
                     {canRevoke ? (
