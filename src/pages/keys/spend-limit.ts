@@ -1,3 +1,4 @@
+import { ApiError } from "@/api/client";
 import { MAX_SPEND_LIMIT_NANO, MIN_SPEND_LIMIT_NANO } from "@/api/spend-limit-bounds";
 import type { ApiKey } from "@/api/types";
 import { parseUsdToNano } from "@/lib/money";
@@ -37,4 +38,15 @@ export function readLimitChange(input: string, key: KeySpend): LimitChange {
   if (value > MAX_SPEND_LIMIT_NANO) return { kind: "invalid", reason: "too_large" };
   if (value < BigInt(key.spent_this_month_nano)) return { kind: "invalid", reason: "below_spend" };
   return { kind: "changed", nano };
+}
+
+/** Field reason for a refused request that changed the limit; some arrive as an error code. */
+export function limitErrorReason(error: unknown): string | undefined {
+  if (!(error instanceof ApiError)) return undefined;
+  if (error.fields.monthly_limit_nano) return error.fields.monthly_limit_nano;
+  if (error.code === "limit_below_spend") return "below_spend";
+  // Editing is gated on keys_update, so a refusal here is about the limit:
+  // the backend lets fewer members change it than the contract says.
+  if (error.code === "forbidden") return "forbidden";
+  return undefined;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isLimitReached, readLimitChange } from "./spend-limit";
+import { ApiError } from "@/api/client";
+import { isLimitReached, limitErrorReason, readLimitChange } from "./spend-limit";
 
 const USD = 1_000_000_000n;
 const key = (spent: bigint, limit: bigint | null, status: "active" | "revoked" = "active") => ({
@@ -51,5 +52,18 @@ describe("readLimitChange", () => {
     expect(readLimitChange("0.99", unlimited)).toEqual({ kind: "invalid", reason: "too_small" });
     expect(readLimitChange("100000.01", unlimited)).toEqual({ kind: "invalid", reason: "too_large" });
     expect(readLimitChange("309.99", notebooks)).toEqual({ kind: "invalid", reason: "below_spend" });
+  });
+});
+
+describe("limitErrorReason", () => {
+  it("reads the field reason, or the error codes that refuse a limit", () => {
+    expect(limitErrorReason(new ApiError(400, "validation_failed", { monthly_limit_nano: "too_large" }))).toBe("too_large");
+    expect(limitErrorReason(new ApiError(422, "limit_below_spend"))).toBe("below_spend");
+    expect(limitErrorReason(new ApiError(403, "forbidden"))).toBe("forbidden");
+  });
+
+  it("has no reason for other errors", () => {
+    expect(limitErrorReason(new ApiError(0, "network"))).toBeUndefined();
+    expect(limitErrorReason(new Error("boom"))).toBeUndefined();
   });
 });
