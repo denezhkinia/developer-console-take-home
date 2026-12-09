@@ -44,6 +44,8 @@ function key(name: string): ApiKey {
     created_at: "2026-01-01T00:00:00Z",
     last_used_at: null,
     created_by: { id: "user_1", name: "Test user" },
+    monthly_limit_nano: null,
+    spent_this_month_nano: "0",
   };
 }
 

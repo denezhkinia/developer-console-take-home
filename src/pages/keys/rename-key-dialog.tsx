@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { ApiError } from "@/api/client";
-import { renameKey } from "@/api/keys";
+import { updateKey } from "@/api/keys";
 import type { ApiKey } from "@/api/types";
 import { FormError } from "@/components/states";
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,7 @@ export function RenameKeyDialog({ apiKey, onClose, onSaved }: RenameKeyDialogPro
     setNameError(undefined);
     setFormError(null);
     try {
-      onSaved(await renameKey(apiKey.id, name));
+      onSaved(await updateKey(apiKey.id, { name }));
       onClose();
     } catch (error) {
       const field = error instanceof ApiError ? fieldMessage(error.fields.name) : undefined;
