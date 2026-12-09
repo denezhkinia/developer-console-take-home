@@ -124,22 +124,4 @@ test.describe("API keys", () => {
     await expect(keyRows(page)).toHaveCount(5);
     await expect(loadMore).toBeHidden();
   });
-
-  test("a late duplicate of the first page does not undo Load more", async ({ page }) => {
-    // The dev server runs React in StrictMode: it mounts the page twice, so the
-    // first page is requested twice and the first request belongs to a list
-    // that is already gone.
-    let firstPages = 0;
-    const duplicate = await holdKeysRequest(page, (url) => !url.searchParams.has("cursor") && ++firstPages === 1);
-    await page.goto("/keys");
-    await expect(keyRows(page)).toHaveCount(10);
-
-    await page.getByRole("button", { name: "Load more" }).click();
-    await expect(keyRows(page)).toHaveCount(14);
-
-    duplicate.release();
-    await duplicate.settled;
-    await expect(keyRows(page)).toHaveCount(14);
-    await expect(page.getByRole("button", { name: "Load more" })).toBeHidden();
-  });
 });

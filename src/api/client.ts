@@ -50,7 +50,11 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     throw new ApiError(0, "network");
   }
 
-  const payload: unknown = await response.json().catch(() => null);
+  // A body that is not JSON becomes `null`, but a cancelled request stays cancelled.
+  const payload: unknown = await response.json().catch((error: unknown) => {
+    if (isAbortError(error)) throw error;
+    return null;
+  });
   if (!response.ok) {
     const error = (payload as { error?: { code?: string; fields?: Record<string, string> } } | null)?.error;
     throw new ApiError(response.status, error?.code ?? "unknown", error?.fields);

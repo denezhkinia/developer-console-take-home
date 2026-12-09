@@ -51,6 +51,35 @@ describe("useDebouncedValue", () => {
     expect(result.current).toBe("ing");
   });
 
+  it("waits for the new delay when the delay changes", () => {
+    const { result, rerender } = renderHook(({ value, ms }) => useDebouncedValue(value, ms), {
+      initialProps: { value: "", ms: DELAY_MS },
+    });
+
+    rerender({ value: "ingest", ms: DELAY_MS * 2 });
+    act(() => vi.advanceTimersByTime(DELAY_MS * 2 - 1));
+    expect(result.current).toBe("");
+
+    act(() => vi.advanceTimersByTime(1));
+    expect(result.current).toBe("ingest");
+  });
+
+  it("returns a function value as is, without calling it", () => {
+    const first = vi.fn(() => "first");
+    const second = vi.fn(() => "second");
+    const { result, rerender } = renderHook(({ value }) => useDebouncedValue(value, DELAY_MS), {
+      initialProps: { value: first },
+    });
+    expect(result.current).toBe(first);
+
+    rerender({ value: second });
+    act(() => vi.advanceTimersByTime(DELAY_MS));
+
+    expect(result.current).toBe(second);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
+  });
+
   it("leaves no timer behind after unmount", () => {
     const { rerender, unmount } = render("");
 

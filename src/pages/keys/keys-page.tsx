@@ -24,7 +24,7 @@ export function KeysPage() {
   const debouncedSearch = useDebouncedValue(search, SEARCH_DELAY_MS);
   const { state, reload, loadMore, replaceKey } = useKeys(debouncedSearch);
   /** The list on screen is for an older search; the one for `search` is on its way. */
-  const listIsStale = state.status === "ready" && state.search !== search;
+  const listIsStale = state.status === "ready" && (state.refreshing || state.search !== search);
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<ApiKey | null>(null);
   const [revoking, setRevoking] = useState<ApiKey | null>(null);
