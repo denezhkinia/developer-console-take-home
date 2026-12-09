@@ -1,4 +1,4 @@
-import { expect, keyRows, test } from "./support";
+import { expect, holdKeysRequest, keyRows, test } from "./support";
 
 test.describe("API keys", () => {
   test("shows the first page and loads the rest", async ({ page }) => {
@@ -75,5 +75,53 @@ test.describe("API keys", () => {
     await page.getByRole("searchbox", { name: "Search keys" }).fill("does-not-exist");
 
     await expect(page.getByText("No keys match “does-not-exist”")).toBeVisible();
+  });
+
+  test("a stale search response does not replace a newer one", async ({ page }) => {
+    const stale = await holdKeysRequest(page, (url) => url.searchParams.get("search") === "ingest-eu-1");
+    await page.goto("/keys");
+    await expect(keyRows(page)).toHaveCount(10);
+
+    const searchbox = page.getByRole("searchbox", { name: "Search keys" });
+    const staleSent = page.waitForRequest((r) => new URL(r.url()).searchParams.get("search") === "ingest-eu-1");
+    await searchbox.fill("ingest-eu-1");
+    await staleSent;
+    await searchbox.fill("ingest-eu-11");
+    await expect(keyRows(page)).toHaveCount(1);
+
+    stale.release();
+    await stale.settled;
+    await expect(keyRows(page)).toHaveCount(1);
+  });
+
+  test("a page loaded for the previous search does not mix into the results", async ({ page }) => {
+    const nextPage = await holdKeysRequest(page, (url) => url.searchParams.has("cursor"));
+    await page.goto("/keys");
+    await expect(keyRows(page)).toHaveCount(10);
+
+    await page.getByRole("button", { name: "Load more" }).click();
+    await page.getByRole("searchbox", { name: "Search keys" }).fill("ingest");
+    await expect(keyRows(page)).toHaveCount(5);
+
+    nextPage.release();
+    await nextPage.settled;
+    await expect(keyRows(page)).toHaveCount(5);
+  });
+
+  test("Load more waits while the list for a new search is loading", async ({ page }) => {
+    const newSearch = await holdKeysRequest(page, (url) => url.searchParams.get("search") === "ingest");
+    await page.goto("/keys");
+    await expect(keyRows(page)).toHaveCount(10);
+    const loadMore = page.getByRole("button", { name: "Load more" });
+    await expect(loadMore).toBeEnabled();
+
+    await page.getByRole("searchbox", { name: "Search keys" }).fill("ingest");
+    await expect(loadMore).toBeDisabled();
+    await expect(keyRows(page)).toHaveCount(10);
+
+    newSearch.release();
+    await newSearch.settled;
+    await expect(keyRows(page)).toHaveCount(5);
+    await expect(loadMore).toBeHidden();
   });
 });

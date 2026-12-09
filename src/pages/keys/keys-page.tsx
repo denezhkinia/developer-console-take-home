@@ -6,6 +6,7 @@ import { EmptyState, ErrorState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TableSkeleton } from "@/components/ui/skeleton";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useSession } from "@/hooks/use-session";
 import { CreateKeyDialog } from "./create-key-dialog";
 import { keysCopy } from "./keys.copy";
@@ -14,10 +15,16 @@ import { RenameKeyDialog } from "./rename-key-dialog";
 import { RevokeKeyDialog } from "./revoke-key-dialog";
 import { useKeys } from "./use-keys";
 
+/** How long typing must pause before the search is sent. */
+const SEARCH_DELAY_MS = 250;
+
 export function KeysPage() {
   const session = useSession();
   const [search, setSearch] = useState("");
-  const { state, reload, loadMore, replaceKey } = useKeys(search);
+  const debouncedSearch = useDebouncedValue(search, SEARCH_DELAY_MS);
+  const { state, reload, loadMore, replaceKey } = useKeys(debouncedSearch);
+  /** The list on screen is for an older search; the one for `search` is on its way. */
+  const listIsStale = state.status === "ready" && (state.refreshing || state.search !== search);
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<ApiKey | null>(null);
   const [revoking, setRevoking] = useState<ApiKey | null>(null);
@@ -62,8 +69,8 @@ export function KeysPage() {
       ) : null}
 
       {state.status === "ready" && state.items.length === 0 ? (
-        search ? (
-          <EmptyState title={keysCopy.noMatches(search)} description={keysCopy.noMatchesHint} />
+        state.search ? (
+          <EmptyState title={keysCopy.noMatches(state.search)} description={keysCopy.noMatchesHint} />
         ) : (
           <EmptyState title={keysCopy.empty.title} description={keysCopy.empty.description} />
         )
@@ -71,10 +78,12 @@ export function KeysPage() {
 
       {state.status === "ready" && state.items.length > 0 ? (
         <>
-          <KeysTable keys={state.items} canManage={canManage} onRename={setRenaming} onRevoke={setRevoking} />
+          <div aria-busy={listIsStale} className={listIsStale ? "opacity-60 transition-opacity" : undefined}>
+            <KeysTable keys={state.items} canManage={canManage} onRename={setRenaming} onRevoke={setRevoking} />
+          </div>
           {state.nextCursor ? (
             <div className="mt-4 flex justify-center">
-              <Button variant="outline" disabled={state.loadingMore} onClick={() => void loadMore()}>
+              <Button variant="outline" disabled={state.loadingMore || listIsStale} onClick={() => void loadMore()}>
                 {keysCopy.loadMore}
               </Button>
             </div>
