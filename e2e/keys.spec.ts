@@ -108,6 +108,23 @@ test.describe("API keys", () => {
     await expect(keyRows(page)).toHaveCount(5);
   });
 
+  test("Load more waits while the list for a new search is loading", async ({ page }) => {
+    const newSearch = await holdKeysRequest(page, (url) => url.searchParams.get("search") === "ingest");
+    await page.goto("/keys");
+    await expect(keyRows(page)).toHaveCount(10);
+    const loadMore = page.getByRole("button", { name: "Load more" });
+    await expect(loadMore).toBeEnabled();
+
+    await page.getByRole("searchbox", { name: "Search keys" }).fill("ingest");
+    await expect(loadMore).toBeDisabled();
+    await expect(keyRows(page)).toHaveCount(10);
+
+    newSearch.release();
+    await newSearch.settled;
+    await expect(keyRows(page)).toHaveCount(5);
+    await expect(loadMore).toBeHidden();
+  });
+
   test("a late duplicate of the first page does not undo Load more", async ({ page }) => {
     // The dev server runs React in StrictMode: it mounts the page twice, so the
     // first page is requested twice and the first request belongs to a list

@@ -22,6 +22,8 @@ export function KeysPage() {
   const session = useSession();
   const [search, setSearch] = useState("");
   const { state, reload, loadMore, replaceKey } = useKeys(useDebouncedValue(search, SEARCH_DELAY_MS));
+  /** The list on screen is for an older search; the one for `search` is on its way. */
+  const listIsStale = state.status === "ready" && state.search !== search;
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<ApiKey | null>(null);
   const [revoking, setRevoking] = useState<ApiKey | null>(null);
@@ -75,10 +77,12 @@ export function KeysPage() {
 
       {state.status === "ready" && state.items.length > 0 ? (
         <>
-          <KeysTable keys={state.items} canManage={canManage} onRename={setRenaming} onRevoke={setRevoking} />
+          <div aria-busy={listIsStale} className={listIsStale ? "opacity-60 transition-opacity" : undefined}>
+            <KeysTable keys={state.items} canManage={canManage} onRename={setRenaming} onRevoke={setRevoking} />
+          </div>
           {state.nextCursor ? (
             <div className="mt-4 flex justify-center">
-              <Button variant="outline" disabled={state.loadingMore} onClick={() => void loadMore()}>
+              <Button variant="outline" disabled={state.loadingMore || listIsStale} onClick={() => void loadMore()}>
                 {keysCopy.loadMore}
               </Button>
             </div>
