@@ -18,6 +18,11 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
+/** Thrown by `fetch` and `response.json()` when the request's signal is aborted. */
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { accept: "application/json", ...options.headers };
   const demoUser = getDemoUserId();
@@ -33,13 +38,13 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       signal: options.signal,
     });
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    if (isAbortError(error)) throw error;
     throw new ApiError(0, "network");
   }
 
   const payload: unknown = await response.json().catch((error: unknown) => {
     // Aborting while the body streams in must not look like an empty answer.
-    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    if (isAbortError(error)) throw error;
     return null;
   });
   if (!response.ok) {

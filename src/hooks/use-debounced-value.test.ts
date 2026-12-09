@@ -3,6 +3,9 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDebouncedValue } from "./use-debounced-value";
 
+/** The debounce delay under test. */
+const DELAY_MS = 250;
+
 describe("useDebouncedValue", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -13,7 +16,7 @@ describe("useDebouncedValue", () => {
   });
 
   function render(initial: string) {
-    return renderHook(({ value }) => useDebouncedValue(value, 250), { initialProps: { value: initial } });
+    return renderHook(({ value }) => useDebouncedValue(value, DELAY_MS), { initialProps: { value: initial } });
   }
 
   it("returns the first value straight away", () => {
@@ -26,7 +29,7 @@ describe("useDebouncedValue", () => {
     const { result, rerender } = render("");
 
     rerender({ value: "ingest" });
-    act(() => vi.advanceTimersByTime(249));
+    act(() => vi.advanceTimersByTime(DELAY_MS - 1));
     expect(result.current).toBe("");
 
     act(() => vi.advanceTimersByTime(1));
@@ -37,11 +40,11 @@ describe("useDebouncedValue", () => {
     const { result, rerender } = render("");
 
     rerender({ value: "i" });
-    act(() => vi.advanceTimersByTime(200));
+    act(() => vi.advanceTimersByTime(DELAY_MS - 50));
     rerender({ value: "in" });
-    act(() => vi.advanceTimersByTime(200));
+    act(() => vi.advanceTimersByTime(DELAY_MS - 50));
     rerender({ value: "ing" });
-    act(() => vi.advanceTimersByTime(249));
+    act(() => vi.advanceTimersByTime(DELAY_MS - 1));
     expect(result.current).toBe("");
 
     act(() => vi.advanceTimersByTime(1));

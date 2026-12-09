@@ -3,19 +3,19 @@ import { listKeys } from "@/api/keys";
 import type { ApiKey } from "@/api/types";
 import { errorMessage } from "@/lib/error-messages";
 
-export type KeysState =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | {
-      status: "ready";
-      /** The search these items match. */
-      search: string;
-      items: ApiKey[];
-      nextCursor: string | null;
-      loadingMore: boolean;
-      /** Aborted once a newer list replaces this one. */
-      signal: AbortSignal;
-    };
+/** A loaded keys list, page by page. */
+export interface ReadyKeys {
+  status: "ready";
+  /** The search these items match. */
+  search: string;
+  items: ApiKey[];
+  nextCursor: string | null;
+  loadingMore: boolean;
+  /** Aborted once a newer list replaces this one. */
+  signal: AbortSignal;
+}
+
+export type KeysState = { status: "loading" } | { status: "error"; message: string } | ReadyKeys;
 
 /**
  * The keys list for `search`, page by page. Responses arrive in any order:
@@ -48,7 +48,7 @@ export function useKeys(search: string) {
   const loadMore = useCallback(async () => {
     if (state.status !== "ready" || !state.nextCursor || state.loadingMore || state.signal.aborted) return;
     const { signal } = state;
-    const updateList = (update: (list: KeysState & { status: "ready" }) => KeysState) =>
+    const updateList = (update: (list: ReadyKeys) => KeysState) =>
       setState((current) => (current.status === "ready" && current.signal === signal ? update(current) : current));
 
     updateList((list) => ({ ...list, loadingMore: true }));
