@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from "@playwright/test";
+import type { Permissions } from "@/api/types";
 
 // Every test starts from the seed data of its brand.
 export const test = base.extend<{ resetData: void }>({
@@ -22,8 +23,8 @@ export async function signInAs(page: Page, userId: string): Promise<void> {
   await page.addInitScript((id) => window.localStorage.setItem("demo-user", id), userId);
 }
 
-/** Permission ids from `Permissions` in contract/openapi.yaml. */
-export type Permission = "keys_create" | "keys_update" | "keys_revoke" | "members_invite" | "billing_view";
+/** Permission ids, taken from `Permissions` (contract/openapi.yaml). */
+export type Permission = keyof Permissions;
 
 /**
  * Opens the console with exactly the given permissions, whatever the role.
@@ -31,7 +32,7 @@ export type Permission = "keys_create" | "keys_update" | "keys_revoke" | "member
  * user's permissions. Call before `page.goto`.
  */
 export async function withPermissions(page: Page, granted: Permission[]): Promise<void> {
-  const permissions: Record<Permission, boolean> = {
+  const permissions: Permissions = {
     keys_create: false,
     keys_update: false,
     keys_revoke: false,
