@@ -41,7 +41,7 @@ export function CreateKeyDialog({ onClose, onCreated }: CreateKeyDialogProps) {
       const lost = error instanceof ApiError && error.code === "network";
       if (!lost) attemptKey.current = crypto.randomUUID();
 
-      const field = error instanceof ApiError ? fieldMessage(error.fields.name) : undefined;
+      const field = error instanceof ApiError ? fieldMessage("name", error.fields.name) : undefined;
       if (field) setNameError(field);
       else setFormError(errorMessage(error));
     } finally {

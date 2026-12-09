@@ -10,7 +10,7 @@ import { Input, Label } from "@/components/ui/input";
 import { errorMessage, fieldMessage } from "@/lib/error-messages";
 import { formatNanoUsd, nanoToUsdInput } from "@/lib/money";
 import { keysCopy } from "./keys.copy";
-import { readLimitInput } from "./spend-limit";
+import { readLimitChange } from "./spend-limit";
 
 interface EditKeyDialogProps {
   apiKey: ApiKey;
@@ -44,13 +44,13 @@ export function EditKeyDialog({ apiKey, onClose, onSaved }: EditKeyDialogProps) 
     const changes: UpdateKeyRequest = {};
     if (name.trim() !== apiKey.name) changes.name = name;
     if (withLimit) {
-      const read = readLimitInput(limit, apiKey);
-      if (read.kind === "invalid") {
-        setLimitError(fieldMessage(read.reason));
+      const limitChange = readLimitChange(limit, apiKey);
+      if (limitChange.kind === "invalid") {
+        setLimitError(fieldMessage("monthly_limit_nano", limitChange.reason));
         limitRef.current?.focus();
         return;
       }
-      if (read.kind === "changed") changes.monthly_limit_nano = read.nano;
+      if (limitChange.kind === "changed") changes.monthly_limit_nano = limitChange.nano;
     }
     if (Object.keys(changes).length === 0) {
       onClose();
@@ -63,8 +63,8 @@ export function EditKeyDialog({ apiKey, onClose, onSaved }: EditKeyDialogProps) 
       onClose();
     } catch (error) {
       const fields = error instanceof ApiError ? error.fields : {};
-      const nameField = fieldMessage(fields.name);
-      const limitField = fieldMessage(fields.monthly_limit_nano);
+      const nameField = fieldMessage("name", fields.name);
+      const limitField = fieldMessage("monthly_limit_nano", fields.monthly_limit_nano);
       if (nameField || limitField) {
         setNameError(nameField);
         setLimitError(limitField);

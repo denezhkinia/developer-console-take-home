@@ -1,27 +1,25 @@
+import { MAX_SPEND_LIMIT_NANO, MIN_SPEND_LIMIT_NANO } from "@/api/spend-limit-bounds";
 import type { ApiKey } from "@/api/types";
 import { parseUsdToNano } from "@/lib/money";
 
-type KeySpend = Pick<ApiKey, "status" | "monthly_limit_nano" | "spent_this_month_nano">;
+type KeySpend = Pick<ApiKey, "monthly_limit_nano" | "spent_this_month_nano">;
 
 /** Active key at or over its limit: the backend rejects its requests. */
-export function isLimitReached(key: KeySpend): boolean {
+export function isLimitReached(key: KeySpend & Pick<ApiKey, "status">): boolean {
   if (key.status !== "active" || key.monthly_limit_nano === null) return false;
   return BigInt(key.spent_this_month_nano) >= BigInt(key.monthly_limit_nano);
 }
 
-// Bounds from the contract.
-const MIN_LIMIT_NANO = 1_000_000_000n; // 1.00 USD
-const MAX_LIMIT_NANO = 100_000_000_000_000n; // 100,000.00 USD
+export type InvalidLimitReason = "invalid_format" | "too_small" | "too_large" | "below_spend";
 
-export type LimitInputReason = "invalid_format" | "too_small" | "too_large" | "below_spend";
-
-export type LimitInput =
+/** What the limit field asks for, compared with the key's current limit. */
+export type LimitChange =
   | { kind: "unchanged" }
   | { kind: "changed"; nano: string | null }
-  | { kind: "invalid"; reason: LimitInputReason };
+  | { kind: "invalid"; reason: InvalidLimitReason };
 
 /** Empty input = no limit. The current limit is "unchanged" and not re-validated. */
-export function readLimitInput(input: string, key: Pick<ApiKey, "monthly_limit_nano" | "spent_this_month_nano">): LimitInput {
+export function readLimitChange(input: string, key: KeySpend): LimitChange {
   let nano: string | null = null;
   if (input.trim() !== "") {
     nano = parseUsdToNano(input);
@@ -35,8 +33,8 @@ export function readLimitInput(input: string, key: Pick<ApiKey, "monthly_limit_n
   if (nano === null) return { kind: "changed", nano };
 
   const value = BigInt(nano);
-  if (value < MIN_LIMIT_NANO) return { kind: "invalid", reason: "too_small" };
-  if (value > MAX_LIMIT_NANO) return { kind: "invalid", reason: "too_large" };
+  if (value < MIN_SPEND_LIMIT_NANO) return { kind: "invalid", reason: "too_small" };
+  if (value > MAX_SPEND_LIMIT_NANO) return { kind: "invalid", reason: "too_large" };
   if (value < BigInt(key.spent_this_month_nano)) return { kind: "invalid", reason: "below_spend" };
   return { kind: "changed", nano };
 }

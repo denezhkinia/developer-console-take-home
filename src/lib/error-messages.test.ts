@@ -15,7 +15,13 @@ describe("errorMessage", () => {
 
 describe("fieldMessage", () => {
   it("maps field reasons", () => {
-    expect(fieldMessage("too_long")).toBe("Use 40 characters or fewer.");
-    expect(fieldMessage(undefined)).toBeUndefined();
+    expect(fieldMessage("name", "too_long")).toBe("Use 40 characters or fewer.");
+    expect(fieldMessage("name", undefined)).toBeUndefined();
+  });
+
+  it("uses field-specific text where a reason means something else per field", () => {
+    expect(fieldMessage("monthly_limit_nano", "too_small")).toBe("Enter at least $1.00.");
+    expect(fieldMessage("monthly_limit_nano", "too_large")).toBe("Enter at most $100,000.00.");
+    expect(fieldMessage("name", "invalid_format")).toBe("This value is not valid.");
   });
 });
