@@ -32,6 +32,7 @@ const FIELD_MESSAGES_BY_FIELD: Record<string, Record<string, string>> = {
     too_small: `Enter at least ${formatNanoUsd(MIN_SPEND_LIMIT_NANO.toString())}.`,
     too_large: `Enter at most ${formatNanoUsd(MAX_SPEND_LIMIT_NANO.toString())}.`,
     below_spend: "Enter at least what this key has spent this month.",
+    forbidden: "You don't have permission to change the spend limit.",
   },
 };
 

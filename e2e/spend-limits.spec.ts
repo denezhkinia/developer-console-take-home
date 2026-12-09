@@ -113,11 +113,34 @@ test.describe("spend limits as Adam Reyes (Admin)", () => {
     await dialog.getByRole("button", { name: "Save" }).click();
     expect((await response).status()).toBe(403);
 
-    await expect(dialog.getByRole("alert")).toHaveText("You don't have permission to do this.");
-    await expect(dialog.getByLabel("Monthly spend limit (USD)")).toHaveValue("25");
+    const field = dialog.getByLabel("Monthly spend limit (USD)");
+    await expect(dialog.getByRole("alert")).toHaveText("You don't have permission to change the spend limit.");
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(field).toHaveValue("25");
 
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(row(page, "ci-runner")).toContainText("$0.84 · No limit");
+  });
+
+  test("a refused limit change points at the limit, so the rename can still be saved", async ({ page }) => {
+    await page.getByRole("button", { name: "Edit data-team-notebooks" }).click();
+
+    const dialog = page.getByRole("dialog");
+    const field = dialog.getByLabel("Monthly spend limit (USD)");
+    await dialog.getByLabel("Name").fill("notebooks");
+    await field.fill("600");
+    const refused = page.waitForResponse((r) => r.request().method() === "PATCH");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    expect((await refused).status()).toBe(403);
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+
+    await field.fill("500");
+    const patch = keyPatch(page);
+    await dialog.getByRole("button", { name: "Save" }).click();
+
+    expect((await patch).postDataJSON()).toEqual({ name: "notebooks" });
+    await expect(dialog).toBeHidden();
+    await expect(row(page, "notebooks")).toContainText("$310.00 of $500.00");
   });
 });
 

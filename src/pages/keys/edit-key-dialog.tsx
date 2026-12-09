@@ -64,10 +64,11 @@ export function EditKeyDialog({ apiKey, onClose, onSaved }: EditKeyDialogProps) 
     } catch (error) {
       const fields = error instanceof ApiError ? error.fields : {};
       const nameField = fieldMessage("name", fields.name);
-      const limitField = fieldMessage("monthly_limit_nano", fields.monthly_limit_nano);
+      const limitField = fieldMessage("monthly_limit_nano", fields.monthly_limit_nano ?? limitRefusal(error, changes));
       if (nameField || limitField) {
         setNameError(nameField);
         setLimitError(limitField);
+        if (limitField) limitRef.current?.focus();
       } else {
         setFormError(errorMessage(error));
       }
@@ -122,4 +123,14 @@ export function EditKeyDialog({ apiKey, onClose, onSaved }: EditKeyDialogProps) 
       </form>
     </Dialog>
   );
+}
+
+// Limit refusals that arrive as an error code rather than a field reason.
+function limitRefusal(error: unknown, changes: UpdateKeyRequest): string | undefined {
+  if (!(error instanceof ApiError) || !("monthly_limit_nano" in changes)) return undefined;
+  if (error.code === "limit_below_spend") return "below_spend";
+  // Editing is gated on keys_update, so a refusal here is about the limit:
+  // the backend lets fewer members change it than the contract says.
+  if (error.code === "forbidden") return "forbidden";
+  return undefined;
 }
