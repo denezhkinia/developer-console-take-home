@@ -72,8 +72,7 @@ test.describe("permissions", () => {
 });
 
 // Integration level: real demo users (README.md, "Demo users"), nothing
-// rewritten, so the backend decides every action. DEV-101 was "Adam Reyes
-// (Admin) cannot create a key".
+// rewritten, so the backend decides every action.
 interface DemoMember {
   brand: "polarfox" | "brickyard";
   id: string;
